@@ -1,0 +1,64 @@
+{
+  "port": "AUTO",
+  "fallback_port": "",
+  "brightness": 80,
+  "rotation": 270,
+  "cycle_seconds": 12,
+  "fps": 2,
+  "auto_cycle": true,
+  "studio_port": 4800,
+  "pages": ["home", "signal", "radar", "bench", "system"],
+  "brand": {
+    "title_left": "DARKWATCH",
+    "title_right": "DARK_DECK",
+    "tagline": "3.5\" IPS TACTICAL COMMAND DECK",
+    "logo_path": "assets/anubis-icon.png",
+    "watermark_path": "assets/anubis-watermark-red.png"
+  },
+  "theme": {
+    "preset": "anubis_crimson",
+    "bg": "#070709",
+    "card": "#100f16",
+    "accent": "#ff2630",
+    "secondary": "#e2aa24",
+    "info": "#00d4ff",
+    "ok": "#1db954",
+    "scanlines": true,
+    "watermark_opacity": 0.08
+  },
+  "social": {
+    "github_user": "anubisdarkwatch",
+    "exclude_forks": true,
+    "youtube_handle": "",
+    "mixcloud_user": "",
+    "tiktok_handle": "",
+    "instagram_handle": "",
+    "x_handle": "",
+    "refresh_seconds": 300,
+    "manual_overrides": {
+      "tiktok": null,
+      "instagram": null,
+      "x": null
+    }
+  },
+  "sites": [
+    { "name": "github.com", "url": "https://github.com/" },
+    { "name": "cloudflare.com", "url": "https://cloudflare.com/" }
+  ],
+  "ble": {
+    "enabled": true,
+    "stale_seconds": 30
+  },
+  "custom_page": {
+    "title": "OPERATOR // BRIEFING",
+    "headline": "DARKWATCH HUD ONLINE",
+    "subtitle": "Customize this card in the Web HUD Studio",
+    "badge_text": "READY",
+    "notes": [
+      "Open http://127.0.0.1:4800 from the system tray",
+      "Swap themes, upload logos, or reorder HUD pages",
+      "Export your config JSON to share with friends"
+    ],
+    "image_path": ""
+  }
+}

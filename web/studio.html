@@ -1,0 +1,718 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>DARKWATCH // HUD Studio</title>
+<style>
+  :root {
+    --bg: #07070b;
+    --panel: #111018;
+    --panel-2: #171622;
+    --border: #2a2738;
+    --accent: #ff2630;
+    --gold: #e2aa24;
+    --cyan: #00d4ff;
+    --green: #1db954;
+    --text: #f0eff4;
+    --muted: #8f8c9e;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: radial-gradient(circle at 18% 0%, rgba(255,38,48,0.12), transparent 45%), var(--bg);
+    color: var(--text);
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    min-height: 100vh;
+  }
+  header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 14px 24px;
+    background: rgba(12,11,17,0.92);
+    border-bottom: 1px solid rgba(255,38,48,0.35);
+    position: sticky; top: 0; z-index: 20;
+    backdrop-filter: blur(8px);
+  }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; letter-spacing: 1px; font-size: 18px; }
+  .brand .slash { color: var(--accent); }
+  .brand .sub { color: var(--gold); }
+  .status-bar { display: flex; align-items: center; gap: 10px; font-size: 13px; }
+  .pill {
+    padding: 5px 11px; border-radius: 999px; font-weight: 600; font-size: 12px;
+    border: 1px solid var(--border); background: var(--panel-2);
+  }
+  .pill.ok { border-color: var(--green); color: #8dffb5; background: rgba(29,185,84,0.14); }
+  .pill.warn { border-color: var(--gold); color: var(--gold); background: rgba(226,170,36,0.12); }
+
+  main {
+    display: grid;
+    grid-template-columns: 540px 1fr;
+    gap: 22px;
+    max-width: 1320px;
+    margin: 22px auto;
+    padding: 0 22px 40px;
+  }
+  @media (max-width: 1020px) { main { grid-template-columns: 1fr; } }
+
+  .preview-col { position: sticky; top: 76px; align-self: start; }
+  .bezel {
+    background: linear-gradient(145deg, #25252d, #131318);
+    border: 2px solid #353444;
+    border-radius: 18px;
+    padding: 18px 26px 18px 18px;
+    box-shadow: 0 18px 45px rgba(0,0,0,0.6), 0 0 30px rgba(255,38,48,0.08);
+    position: relative;
+  }
+  .bezel::after {
+    content: "USB-C";
+    position: absolute; right: 4px; top: 50%; transform: translateY(-50%) rotate(90deg);
+    font-size: 9px; letter-spacing: 1.5px; color: #5b596b; font-weight: 700;
+  }
+  .screen-wrap {
+    width: 100%; aspect-ratio: 3 / 2;
+    background: #000; border-radius: 6px; overflow: hidden;
+    border: 1px solid #000;
+  }
+  .screen-wrap img { width: 100%; height: 100%; display: block; image-rendering: pixelated; }
+
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px;
+    margin-top: 14px;
+  }
+  .card h3 {
+    font-size: 12px; text-transform: uppercase; letter-spacing: 1.3px;
+    color: var(--gold); margin-bottom: 12px;
+  }
+
+  .btn-row { display: flex; flex-wrap: wrap; gap: 8px; }
+  button, .btn-file {
+    background: var(--panel-2); color: var(--text);
+    border: 1px solid var(--border); border-radius: 8px;
+    padding: 8px 13px; font-size: 13px; font-weight: 600;
+    cursor: pointer; transition: 0.15s;
+  }
+  button:hover, .btn-file:hover { border-color: var(--accent); background: #221d2b; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button.primary:hover { filter: brightness(1.12); }
+  button.active { border-color: var(--accent); background: rgba(255,38,48,0.22); color: #fff; }
+  button.sm { padding: 5px 9px; font-size: 12px; }
+
+  .tabs { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .field { display: flex; flex-direction: column; gap: 5px; margin-bottom: 10px; }
+  label { font-size: 12px; color: var(--muted); font-weight: 600; }
+  input[type="text"], input[type="number"], select, textarea {
+    background: #0c0c12; color: var(--text);
+    border: 1px solid var(--border); border-radius: 8px;
+    padding: 8px 10px; font-size: 13px; font-family: inherit;
+  }
+  input[type="color"] {
+    width: 100%; height: 34px; background: #0c0c12;
+    border: 1px solid var(--border); border-radius: 8px; padding: 2px; cursor: pointer;
+  }
+  input[type="range"] { width: 100%; accent-color: var(--accent); }
+  .check-row { display: flex; align-items: center; gap: 8px; font-size: 13px; margin: 6px 0; cursor: pointer; }
+
+  .preset-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 14px; }
+  .preset {
+    background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px;
+    padding: 10px; cursor: pointer; transition: 0.15s;
+  }
+  .preset:hover, .preset.active { border-color: var(--accent); transform: translateY(-1px); }
+  .swatches { display: flex; gap: 5px; margin-top: 6px; }
+  .sw { width: 18px; height: 10px; border-radius: 3px; border: 1px solid rgba(255,255,255,0.18); }
+
+  .page-item, .site-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    background: #0c0c12; border: 1px solid var(--border); border-radius: 8px;
+    padding: 8px 10px; margin-bottom: 8px;
+  }
+  .site-row input { flex: 1; }
+  .toast {
+    position: fixed; bottom: 18px; right: 18px;
+    background: #171622; border: 1px solid var(--green); color: #b2ffcf;
+    padding: 10px 16px; border-radius: 10px; font-size: 13px; font-weight: 600;
+    opacity: 0; pointer-events: none; transition: 0.2s; z-index: 50;
+  }
+  .toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <span>DARKWATCH</span><span class="slash">//</span><span class="sub">HUD STUDIO</span>
+  </div>
+  <div class="status-bar">
+    <span id="connPill" class="pill warn">Connecting...</span>
+    <button class="primary" onclick="saveConfig()">Save &amp; Push Live</button>
+  </div>
+</header>
+
+<main>
+  <!-- LEFT: LIVE 480x320 MIRROR & QUICK CONTROLS -->
+  <section class="preview-col">
+    <div class="bezel">
+      <div class="screen-wrap">
+        <img id="livePreview" src="/api/preview.png" alt="Live 480x320 HUD Preview" />
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Live Deck Controls</h3>
+      <div id="pageButtons" class="btn-row" style="margin-bottom:12px;"></div>
+      <div class="btn-row" style="margin-bottom:12px;">
+        <button onclick="sendControl('next')">Next Page ▸</button>
+        <button id="pauseBtn" onclick="sendControl('pause')">Pause Cycle</button>
+        <button id="sleepBtn" onclick="toggleSleep()">Sleep Screen</button>
+        <button onclick="sendControl('refresh_social')">↻ Refresh Feeds</button>
+      </div>
+      <div class="field" style="margin-bottom:6px;">
+        <label>Brightness: <span id="brightVal">80%</span></label>
+        <input id="brightSlider" type="range" min="10" max="100" value="80" oninput="onBrightSlide(this.value)" onchange="onBrightCommit(this.value)" />
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Shareable Theme Pack</h3>
+      <div class="btn-row">
+        <button onclick="exportJson()">Export Config JSON</button>
+        <label class="btn-file">Import Config JSON<input type="file" accept=".json" style="display:none" onchange="importJson(event)" /></label>
+      </div>
+    </div>
+  </section>
+
+  <!-- RIGHT: VISUAL STUDIO EDITOR -->
+  <section>
+    <div class="tabs">
+      <button class="tab-btn active" onclick="openTab('tab-theme', this)">1. Brand &amp; Theme</button>
+      <button class="tab-btn" onclick="openTab('tab-pages', this)">2. Pages &amp; Hardware</button>
+      <button class="tab-btn" onclick="openTab('tab-social', this)">3. Socials &amp; Fleet</button>
+      <button class="tab-btn" onclick="openTab('tab-custom', this)">4. Custom Card Page</button>
+    </div>
+
+    <!-- TAB 1: BRAND & THEME -->
+    <div id="tab-theme" class="tab-panel active">
+      <div class="card" style="margin-top:0;">
+        <h3>Theme Presets</h3>
+        <div id="presetGrid" class="preset-grid"></div>
+        <div class="grid-3">
+          <div class="field"><label>Accent</label><input id="colAccent" type="color" /></div>
+          <div class="field"><label>Secondary</label><input id="colSecondary" type="color" /></div>
+          <div class="field"><label>Info</label><input id="colInfo" type="color" /></div>
+          <div class="field"><label>Background</label><input id="colBg" type="color" /></div>
+          <div class="field"><label>Card Surface</label><input id="colCard" type="color" /></div>
+          <div class="field"><label>Online / OK</label><input id="colOk" type="color" /></div>
+        </div>
+        <div class="grid-2" style="margin-top:8px;">
+          <label class="check-row"><input id="chkScanlines" type="checkbox" /> Enable CRT Scanlines</label>
+          <div class="field" style="margin-bottom:0;">
+            <label>Watermark Opacity: <span id="wmVal">8%</span></label>
+            <input id="wmOpacity" type="range" min="0" max="25" value="8" oninput="document.getElementById('wmVal').textContent=this.value+'%'" />
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Branding &amp; Custom Artwork</h3>
+        <div class="grid-2">
+          <div class="field"><label>Header Left (White)</label><input id="brandLeft" type="text" maxlength="12" /></div>
+          <div class="field"><label>Header Right (Secondary)</label><input id="brandRight" type="text" maxlength="14" /></div>
+        </div>
+        <div class="field"><label>Home Banner Tagline</label><input id="brandTagline" type="text" maxlength="54" /></div>
+        <div class="btn-row" style="margin-top:8px;">
+          <label class="btn-file">Upload Header Logo (PNG)<input type="file" accept="image/*" style="display:none" onchange="uploadAsset('logo', event)" /></label>
+          <label class="btn-file">Upload Watermark (PNG)<input type="file" accept="image/*" style="display:none" onchange="uploadAsset('watermark', event)" /></label>
+          <button class="sm" onclick="clearAsset('watermark')">Hide Watermark</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 2: PAGES & HARDWARE -->
+    <div id="tab-pages" class="tab-panel">
+      <div class="card" style="margin-top:0;">
+        <h3>Enabled Pages &amp; Order</h3>
+        <div id="pageOrderList"></div>
+      </div>
+
+      <div class="card">
+        <h3>Display &amp; Serial Hardware</h3>
+        <div class="grid-2">
+          <div class="field">
+            <label>Serial Port (Rev A Auto-Detect)</label>
+            <select id="hwPort"></select>
+          </div>
+          <div class="field">
+            <label>Screen Rotation</label>
+            <select id="hwRotation">
+              <option value="270">270° (Landscape, USB Right)</option>
+              <option value="90">90° (Landscape, USB Left)</option>
+              <option value="0">0° (Portrait)</option>
+              <option value="180">180° (Portrait Flipped)</option>
+            </select>
+          </div>
+          <div class="field"><label>Auto-Cycle Interval (seconds)</label><input id="hwCycle" type="number" min="3" max="300" /></div>
+          <div class="field"><label>Refresh FPS (1–4)</label><input id="hwFps" type="number" min="1" max="4" /></div>
+        </div>
+        <label class="check-row"><input id="hwAutoCycle" type="checkbox" /> Auto-cycle through enabled pages</label>
+        <label class="check-row"><input id="hwBle" type="checkbox" /> Enable passive BLE tracker radar (requires restart if toggled)</label>
+      </div>
+    </div>
+
+    <!-- TAB 3: SOCIALS & FLEET -->
+    <div id="tab-social" class="tab-panel">
+      <div class="card" style="margin-top:0;">
+        <h3>Live Follower &amp; Repo Feeds</h3>
+        <div class="grid-2">
+          <div class="field"><label>GitHub Username</label><input id="socGh" type="text" placeholder="anubisdarkwatch" /></div>
+          <div class="field"><label>YouTube Handle</label><input id="socYt" type="text" placeholder="@anubisdarkwatch" /></div>
+          <div class="field"><label>Mixcloud Username</label><input id="socMc" type="text" placeholder="anubisdarkwatch" /></div>
+          <div class="field"><label>TikTok Handle</label><input id="socTt" type="text" placeholder="@djanubisdarkwatch" /></div>
+        </div>
+        <label class="check-row"><input id="socNoForks" type="checkbox" /> GitHub: Only show original repositories (exclude forks)</label>
+        <div class="grid-3" style="margin-top:10px;">
+          <div class="field"><label>TikTok Manual Override</label><input id="ovTt" type="number" placeholder="auto" /></div>
+          <div class="field"><label>Instagram Manual Count</label><input id="ovIg" type="number" placeholder="optional" /></div>
+          <div class="field"><label>X / Twitter Manual Count</label><input id="ovX" type="number" placeholder="optional" /></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Fleet Website Uptime Monitor (up to 6)</h3>
+        <div id="sitesList"></div>
+        <button class="sm" onclick="addSiteRow()">+ Add Website</button>
+      </div>
+    </div>
+
+    <!-- TAB 4: CUSTOM CARD PAGE -->
+    <div id="tab-custom" class="tab-panel">
+      <div class="card" style="margin-top:0;">
+        <h3>Custom Operator Briefing Page</h3>
+        <div class="grid-2">
+          <div class="field"><label>Card Header</label><input id="cpTitle" type="text" /></div>
+          <div class="field"><label>Status Badge</label><input id="cpBadge" type="text" maxlength="12" /></div>
+        </div>
+        <div class="field"><label>Main Headline</label><input id="cpHeadline" type="text" /></div>
+        <div class="field"><label>Subtitle</label><input id="cpSubtitle" type="text" /></div>
+        <div class="field"><label>Bullet Line 1</label><input id="cpNote0" type="text" /></div>
+        <div class="field"><label>Bullet Line 2</label><input id="cpNote1" type="text" /></div>
+        <div class="field"><label>Bullet Line 3</label><input id="cpNote2" type="text" /></div>
+        <div class="field"><label>Bullet Line 4</label><input id="cpNote3" type="text" /></div>
+        <div class="btn-row" style="margin-top:10px;">
+          <label class="btn-file">Upload Custom Avatar / Graphic<input type="file" accept="image/*" style="display:none" onchange="uploadAsset('custom_image', event)" /></label>
+          <button class="sm" onclick="clearAsset('custom_image')">Remove Graphic</button>
+          <button class="primary sm" onclick="previewCustomPage()">Enable &amp; Jump to Custom Page</button>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div id="toast" class="toast">Saved &amp; pushed live!</div>
+
+<script>
+let state = { config: {}, presets: {}, all_pages: {}, ports: [], status: {} };
+let orderedPages = [];
+let enabledPages = new Set();
+
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 2200);
+}
+
+function openTab(id, btn) {
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  btn.classList.add('active');
+}
+
+function refreshPreview() {
+  document.getElementById('livePreview').src = '/api/preview.png?t=' + Date.now();
+}
+
+async function loadState() {
+  const res = await fetch('/api/state');
+  state = await res.json();
+  hydrateForm();
+  updateStatusUI(state.status);
+}
+
+function updateStatusUI(st) {
+  if (!st) return;
+  const pill = document.getElementById('connPill');
+  if (st.connected) {
+    pill.textContent = `CONNECTED • ${st.active_port}`;
+    pill.className = 'pill ok';
+  } else {
+    pill.textContent = 'PREVIEW MODE (NO SCREEN)';
+    pill.className = 'pill warn';
+  }
+  document.getElementById('pauseBtn').textContent = st.paused ? '▶ Resume Cycle' : '❚❚ Pause Cycle';
+  document.getElementById('sleepBtn').textContent = st.sleeping ? 'Wake Screen' : 'Sleep Screen';
+  document.getElementById('brightSlider').value = st.brightness || 80;
+  document.getElementById('brightVal').textContent = (st.brightness || 80) + '%';
+
+  const row = document.getElementById('pageButtons');
+  row.innerHTML = '';
+  const activePages = state.config.pages || ['home'];
+  activePages.forEach((pid, idx) => {
+    const b = document.createElement('button');
+    b.className = 'sm' + (st.page_id === pid ? ' active' : '');
+    const lbl = (state.all_pages[pid] || [pid.toUpperCase()])[0];
+    b.textContent = `${idx + 1}. ${lbl}`;
+    b.onclick = () => sendControl('page', { page_id: pid });
+    row.appendChild(b);
+  });
+}
+
+function hydrateForm() {
+  const c = state.config;
+  const t = c.theme || {};
+  const b = c.brand || {};
+  const s = c.social || {};
+  const ov = s.manual_overrides || {};
+  const cp = c.custom_page || {};
+
+  // Presets
+  const pg = document.getElementById('presetGrid');
+  pg.innerHTML = '';
+  Object.entries(state.presets).forEach(([key, p]) => {
+    const div = document.createElement('div');
+    div.className = 'preset' + (t.preset === key ? ' active' : '');
+    div.innerHTML = `<div style="font-size:12px;font-weight:700;">${p.label}</div>
+      <div class="swatches">
+        <span class="sw" style="background:${p.bg}"></span>
+        <span class="sw" style="background:${p.accent}"></span>
+        <span class="sw" style="background:${p.secondary}"></span>
+        <span class="sw" style="background:${p.info}"></span>
+      </div>`;
+    div.onclick = () => {
+      state.config.theme.preset = key;
+      document.getElementById('colBg').value = p.bg;
+      document.getElementById('colCard').value = p.card;
+      document.getElementById('colAccent').value = p.accent;
+      document.getElementById('colSecondary').value = p.secondary;
+      document.getElementById('colInfo').value = p.info;
+      document.getElementById('colOk').value = p.ok;
+      saveConfig();
+    };
+    pg.appendChild(div);
+  });
+
+  document.getElementById('colBg').value = t.bg || '#070709';
+  document.getElementById('colCard').value = t.card || '#100f16';
+  document.getElementById('colAccent').value = t.accent || '#ff2630';
+  document.getElementById('colSecondary').value = t.secondary || '#e2aa24';
+  document.getElementById('colInfo').value = t.info || '#00d4ff';
+  document.getElementById('colOk').value = t.ok || '#1db954';
+  document.getElementById('chkScanlines').checked = t.scanlines !== false;
+  const wmPct = Math.round((t.watermark_opacity ?? 0.08) * 100);
+  document.getElementById('wmOpacity').value = wmPct;
+  document.getElementById('wmVal').textContent = wmPct + '%';
+
+  document.getElementById('brandLeft').value = b.title_left || '';
+  document.getElementById('brandRight').value = b.title_right || '';
+  document.getElementById('brandTagline').value = b.tagline || '';
+
+  // Pages order
+  const allIds = Object.keys(state.all_pages);
+  const cfgPages = c.pages || ['home', 'signal', 'radar', 'bench', 'system'];
+  enabledPages = new Set(cfgPages);
+  orderedPages = [...cfgPages, ...allIds.filter(id => !enabledPages.has(id))];
+  renderPageOrderList();
+
+  // Hardware ports
+  const sel = document.getElementById('hwPort');
+  sel.innerHTML = '<option value="AUTO">AUTO (Detect 3.5&quot; Rev A)</option>';
+  (state.ports || []).forEach(p => {
+    const opt = document.createElement('option');
+    opt.value = p.port;
+    opt.textContent = `${p.port} — ${p.is_turing ? '★ 3.5" Smart Screen' : p.description}`;
+    sel.appendChild(opt);
+  });
+  sel.value = c.port || 'AUTO';
+  document.getElementById('hwRotation').value = String(c.rotation ?? 270);
+  document.getElementById('hwCycle').value = c.cycle_seconds ?? 12;
+  document.getElementById('hwFps').value = c.fps ?? 2;
+  document.getElementById('hwAutoCycle').checked = c.auto_cycle !== false;
+  document.getElementById('hwBle').checked = (c.ble || {}).enabled !== false;
+
+  // Socials
+  document.getElementById('socGh').value = s.github_user || '';
+  document.getElementById('socYt').value = s.youtube_handle || '';
+  document.getElementById('socMc').value = s.mixcloud_user || '';
+  document.getElementById('socTt').value = s.tiktok_handle || '';
+  document.getElementById('socNoForks').checked = s.exclude_forks !== false;
+  document.getElementById('ovTt').value = ov.tiktok ?? '';
+  document.getElementById('ovIg').value = ov.instagram ?? '';
+  document.getElementById('ovX').value = ov.x ?? '';
+
+  renderSitesList(c.sites || []);
+
+  // Custom page
+  document.getElementById('cpTitle').value = cp.title || '';
+  document.getElementById('cpBadge').value = cp.badge_text || '';
+  document.getElementById('cpHeadline').value = cp.headline || '';
+  document.getElementById('cpSubtitle').value = cp.subtitle || '';
+  const notes = cp.notes || [];
+  for (let i = 0; i < 4; i++) {
+    document.getElementById('cpNote' + i).value = notes[i] || '';
+  }
+}
+
+function renderPageOrderList() {
+  const box = document.getElementById('pageOrderList');
+  box.innerHTML = '';
+  orderedPages.forEach((pid, idx) => {
+    const meta = state.all_pages[pid] || [pid.toUpperCase(), pid];
+    const row = document.createElement('div');
+    row.className = 'page-item';
+    row.innerHTML = `
+      <label class="check-row" style="margin:0;">
+        <input type="checkbox" ${enabledPages.has(pid) ? 'checked' : ''} onchange="togglePage('${pid}', this.checked)" />
+        <strong>${meta[0]}</strong> <span style="color:var(--muted)">— ${meta[1]}</span>
+      </label>
+      <div class="btn-row">
+        <button class="sm" onclick="movePage(${idx}, -1)">↑</button>
+        <button class="sm" onclick="movePage(${idx}, 1)">↓</button>
+      </div>`;
+    box.appendChild(row);
+  });
+}
+
+function togglePage(pid, on) {
+  if (on) enabledPages.add(pid);
+  else if (enabledPages.size > 1) enabledPages.delete(pid);
+  renderPageOrderList();
+}
+
+function movePage(idx, delta) {
+  const ni = idx + delta;
+  if (ni < 0 || ni >= orderedPages.length) return;
+  [orderedPages[idx], orderedPages[ni]] = [orderedPages[ni], orderedPages[idx]];
+  renderPageOrderList();
+}
+
+function renderSitesList(sites) {
+  const box = document.getElementById('sitesList');
+  box.innerHTML = '';
+  sites.forEach((s, idx) => {
+    const row = document.createElement('div');
+    row.className = 'site-row';
+    row.innerHTML = `
+      <input type="text" class="s-name" placeholder="Label" value="${(s.name || '').replace(/"/g, '&quot;')}" />
+      <input type="text" class="s-url" placeholder="https://..." value="${(s.url || '').replace(/"/g, '&quot;')}" />
+      <button class="sm" onclick="this.parentElement.remove()">✕</button>`;
+    box.appendChild(row);
+  });
+}
+
+function addSiteRow() {
+  const box = document.getElementById('sitesList');
+  if (box.children.length >= 6) return;
+  const row = document.createElement('div');
+  row.className = 'site-row';
+  row.innerHTML = `
+    <input type="text" class="s-name" placeholder="mysite.com" />
+    <input type="text" class="s-url" placeholder="https://mysite.com/" />
+    <button class="sm" onclick="this.parentElement.remove()">✕</button>`;
+  box.appendChild(row);
+}
+
+function collectConfig() {
+  const cfg = JSON.parse(JSON.stringify(state.config));
+  cfg.pages = orderedPages.filter(p => enabledPages.has(p));
+  if (!cfg.pages.length) cfg.pages = ['home'];
+
+  cfg.port = document.getElementById('hwPort').value;
+  cfg.rotation = parseInt(document.getElementById('hwRotation').value, 10);
+  cfg.cycle_seconds = Math.max(3, parseInt(document.getElementById('hwCycle').value || '12', 10));
+  cfg.fps = Math.max(1, Math.min(4, parseInt(document.getElementById('hwFps').value || '2', 10)));
+  cfg.auto_cycle = document.getElementById('hwAutoCycle').checked;
+  cfg.brightness = parseInt(document.getElementById('brightSlider').value, 10);
+  cfg.ble = { ...(cfg.ble || {}), enabled: document.getElementById('hwBle').checked };
+
+  cfg.brand = {
+    ...(cfg.brand || {}),
+    title_left: document.getElementById('brandLeft').value.trim() || 'DARKWATCH',
+    title_right: document.getElementById('brandRight').value.trim() || 'DARK_DECK',
+    tagline: document.getElementById('brandTagline').value.trim(),
+  };
+
+  cfg.theme = {
+    ...(cfg.theme || {}),
+    bg: document.getElementById('colBg').value,
+    card: document.getElementById('colCard').value,
+    accent: document.getElementById('colAccent').value,
+    secondary: document.getElementById('colSecondary').value,
+    info: document.getElementById('colInfo').value,
+    ok: document.getElementById('colOk').value,
+    scanlines: document.getElementById('chkScanlines').checked,
+    watermark_opacity: parseInt(document.getElementById('wmOpacity').value, 10) / 100.0,
+  };
+
+  const numOrNull = (id) => {
+    const v = document.getElementById(id).value.trim();
+    return v === '' ? null : parseInt(v, 10);
+  };
+  cfg.social = {
+    ...(cfg.social || {}),
+    github_user: document.getElementById('socGh').value.trim(),
+    exclude_forks: document.getElementById('socNoForks').checked,
+    youtube_handle: document.getElementById('socYt').value.trim(),
+    mixcloud_user: document.getElementById('socMc').value.trim(),
+    tiktok_handle: document.getElementById('socTt').value.trim(),
+    manual_overrides: {
+      tiktok: numOrNull('ovTt'),
+      instagram: numOrNull('ovIg'),
+      x: numOrNull('ovX'),
+    },
+  };
+
+  const sites = [];
+  document.querySelectorAll('#sitesList .site-row').forEach(r => {
+    const name = r.querySelector('.s-name').value.trim();
+    const url = r.querySelector('.s-url').value.trim();
+    if (url) sites.push({ name: name || url.replace(/^https?:\/\//, ''), url });
+  });
+  cfg.sites = sites;
+
+  const notes = [];
+  for (let i = 0; i < 4; i++) {
+    const val = document.getElementById('cpNote' + i).value.trim();
+    if (val) notes.push(val);
+  }
+  cfg.custom_page = {
+    ...(cfg.custom_page || {}),
+    title: document.getElementById('cpTitle').value.trim(),
+    badge_text: document.getElementById('cpBadge').value.trim(),
+    headline: document.getElementById('cpHeadline').value.trim(),
+    subtitle: document.getElementById('cpSubtitle').value.trim(),
+    notes,
+  };
+  return cfg;
+}
+
+async function saveConfig() {
+  const cfg = collectConfig();
+  const res = await fetch('/api/config', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(cfg),
+  });
+  const data = await res.json();
+  if (data.ok) {
+    state.config = data.config;
+    updateStatusUI(data.status);
+    setTimeout(refreshPreview, 250);
+    showToast('Saved & pushed live!');
+  } else {
+    showToast('Error: ' + (data.error || 'save failed'));
+  }
+}
+
+async function sendControl(action, extra = {}) {
+  const res = await fetch('/api/control', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ action, ...extra }),
+  });
+  const data = await res.json();
+  if (data.ok) {
+    state.status = data.status;
+    updateStatusUI(data.status);
+    setTimeout(refreshPreview, 220);
+  }
+}
+
+function onBrightSlide(val) {
+  document.getElementById('brightVal').textContent = val + '%';
+}
+function onBrightCommit(val) {
+  sendControl('brightness', { value: parseInt(val, 10) });
+}
+function toggleSleep() {
+  sendControl('sleep', { value: !state.status.sleeping });
+}
+
+function uploadAsset(slot, evt) {
+  const file = evt.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = async () => {
+    const res = await fetch('/api/upload', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ slot, filename: file.name, data_url: reader.result }),
+    });
+    const data = await res.json();
+    if (data.ok) {
+      state.config = data.config;
+      setTimeout(refreshPreview, 250);
+      showToast('Artwork uploaded!');
+    }
+  };
+  reader.readAsDataURL(file);
+}
+
+function clearAsset(slot) {
+  if (slot === 'watermark') state.config.brand.watermark_path = '';
+  if (slot === 'custom_image') state.config.custom_page.image_path = '';
+  saveConfig();
+}
+
+async function previewCustomPage() {
+  enabledPages.add('custom');
+  renderPageOrderList();
+  await saveConfig();
+  await sendControl('page', { page_id: 'custom' });
+}
+
+function exportJson() {
+  const cfg = collectConfig();
+  const blob = new Blob([JSON.stringify(cfg, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'darkwatch-hud-theme.json';
+  a.click();
+}
+
+function importJson(evt) {
+  const file = evt.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = async () => {
+    try {
+      const cfg = JSON.parse(reader.result);
+      state.config = cfg;
+      hydrateForm();
+      await saveConfig();
+      showToast('Theme pack imported!');
+    } catch (e) {
+      showToast('Invalid JSON file');
+    }
+  };
+  reader.readAsText(file);
+}
+
+loadState();
+setInterval(refreshPreview, 900);
+setInterval(async () => {
+  try {
+    const r = await fetch('/api/state');
+    const d = await r.json();
+    state.status = d.status;
+    updateStatusUI(d.status);
+  } catch (e) {}
+}, 3000);
+</script>
+</body>
+</html>
