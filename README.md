@@ -2,7 +2,7 @@
   <img src="assets/anubis-icon.png" alt="Darkwatch HUD" width="92" />
 </p>
 
-<h1 align="center">Darkwatch HUD</h1>
+<h1 align="center">Dark_Deck (Darkwatch HUD)</h1>
 
 <p align="center">
   <strong>Open-source, customizable 3.5" IPS USB-C Smart Screen HUD &amp; Live Web Studio</strong><br />
@@ -56,8 +56,8 @@ No hand-editing YAML or code required. Right-click the system tray icon (or run 
 
 ### 1. Clone & Install Dependencies (Python 3.10+)
 ```bash
-git clone https://github.com/anubisdarkwatch/darkwatch-hud.git
-cd darkwatch-hud
+git clone https://github.com/anubisdarkwatch/Dark_Deck.git
+cd Dark_Deck
 pip install -r requirements.txt
 ```
 
